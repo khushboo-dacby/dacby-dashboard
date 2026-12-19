@@ -4,9 +4,7 @@ import DescriptionEditor from "@/components/inventory/DescriptionEditor";
 import FormActions from "@/components/inventory/FormActions";
 import ProductFields from "@/components/inventory/ProductFields";
 import QuestionsSection from "@/components/inventory/QuestionsSection";
-import ResponsePreview from "@/components/inventory/ResponsePreview";
 import WarningPopup from "@/components/confirmation-modal/WarningPopup";
-import { useRouter } from "next/navigation";
 import SpecificationSection from "@/components/inventory/SpecificationSection";
 import VendorsSection from "@/components/inventory/VendorsSection";
 import WhatsInTheBoxSection from "@/components/inventory/WhatsInTheBoxSection";
@@ -16,6 +14,7 @@ import ProductVideoSection from "@/components/inventory/ProductVideoSection";
 import ColorCodeSection from "@/components/inventory/ColorCodeSection";
 import OptionDescriptionsSection from "@/components/inventory/OptionDescriptionsSection";
 import ConfigurationIconsSection from "@/components/inventory/ConfigurationIconsSection";
+import { Copy } from "lucide-react";
 import { emptyItem, phoneOptionsDesc, laptopOptionsDesc, configurationIcons, cameraConfigurationIcons, androidQuestions } from "@/constants/inventory";
 import {
   formatAttributeDisplayName,
@@ -33,7 +32,6 @@ import useWhatsInTheBoxState from "@/hooks/useWhatsInTheBoxState";
 import useConfigurationIconsState from "@/hooks/useConfigurationIconsState";
 import { keepPayloadKeys, parseNumberIfPossible } from "@/utils/payload";
 import { generateSKUForItem } from "@/utils/sku";
-import { addProductToInventory } from "@/app/apis/api";
 import { toast } from "sonner";
 function slugify(value) {
   return String(value || "")
@@ -125,8 +123,6 @@ export default function InventoryForm() {
   const [confirmedImageColors, setConfirmedImageColors] = useState([]);
   const [activeTab, setActiveTab] = useState("Inventory");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const router = useRouter();
-
   const fieldsRef = useRef(null);
   const vendorsRef = useRef(null);
   const specificationRef = useRef(null);
@@ -1530,21 +1526,32 @@ export default function InventoryForm() {
     setShowConfirmModal(false);
     setSending(true);
     try {
-      const payloadWithAllKeys = buildPreviewPayload();
-      
-      // // If no image is present use dummy image
-      // if (!payloadWithAllKeys.images || payloadWithAllKeys.images.length === 0) {
-      //   payloadWithAllKeys.images = ["/dacby-assets/download.svg"];
-      // }  
-      console.log('payloadWithAllKeys ',payloadWithAllKeys);
-      await addProductToInventory(payloadWithAllKeys);
-      toast.success("Product added successfully");
-      router.push("/");
+      setPreviewPayload(buildPreviewPayload());
+      toast.success("Product payload generated");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to add product";
+      const message = err instanceof Error ? err.message : "Failed to generate product payload";
       toast.error(message);
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleCopyPayload() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(previewPayload, null, 2));
+      toast.success("Payload copied to clipboard");
+    } catch {
+      toast.error("Could not copy payload");
+    }
+  }
+
+  function handleUpdatePayload() {
+    try {
+      setPreviewPayload(buildPreviewPayload());
+      toast.success("Payload updated");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to update product payload";
+      toast.error(message);
     }
   }
 
@@ -1584,6 +1591,7 @@ export default function InventoryForm() {
     setConfirmedImageColors([]);
     resetQuestions();
     resetWhatsInTheBox();
+    resetConfigurationIcons();
     resetOptionDescriptions();
     resetDescription();
     setResp(null);
@@ -1732,11 +1740,49 @@ export default function InventoryForm() {
 
           </form>
 
+          {previewPayload && (
+            <section className="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 className="text-lg font-semibold text-slate-950">Payload JSON</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleUpdatePayload}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Update Payload
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyPayload}
+                    title="Copy payload JSON"
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Copy size={16} aria-hidden="true" />
+                    Copy JSON
+                  </button>
+                </div>
+              </div>
+              <pre className="mt-3 max-h-130 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-800">
+                {JSON.stringify(previewPayload, null, 2)}
+              </pre>
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900"
+                >
+                  Reset
+                </button>
+              </div>
+            </section>
+          )}
+
           {showConfirmModal && (
             <WarningPopup
-              title="Add this product?"
-              message="Please confirm that you want to add this product to the inventory."
-              confirmLabel="Add Product"
+              title="Generate product payload?"
+              message="Confirm to display the product payload as JSON below the form."
+              confirmLabel="Show Payload"
               cancelLabel="Cancel"
               isConfirming={sending}
               onCancel={() => setShowConfirmModal(false)}
@@ -1747,25 +1793,27 @@ export default function InventoryForm() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur sm:px-10 lg:px-20">
-        <div className="mx-auto flex max-w-7xl items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900"
-          >
-            Discard
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveClick}
-            disabled={sending}
-            className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
-          >
-            {sending ? "Adding Product..." : "Add Product"}
-          </button>
+      {!previewPayload && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur sm:px-10 lg:px-20">
+          <div className="mx-auto flex max-w-7xl items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveClick}
+              disabled={sending}
+              className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            >
+              {sending ? "Generating Payload..." : "Show Payload"}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

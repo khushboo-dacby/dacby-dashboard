@@ -368,7 +368,7 @@ export default function UpdateInventory({ id }) {
       ignore = true;
     };
   }, [getProduct, id, retryCount, setProduct]);
-
+console.log("inventoryDraft", getProductFullJson(id));
   const variants = useMemo(() => getVariants(inventoryDraft), [inventoryDraft]);
   const isInventoryDescription = usesInventoryDescription(inventoryDraft);
   const attributeKeys = useMemo(

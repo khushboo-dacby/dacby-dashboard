@@ -79,7 +79,7 @@ export default function CombinationVariantsTable({
   const [priceAnalysisRow, setPriceAnalysisRow] = useState(null);
   const [accessoryRow, setAccessoryRow] = useState(null);
   const [activeDropdown, setActiveDropdown] = useState(null);
- console.log(productData,"productData");
+//  console.log(productData,"productData");
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (e.target.closest('.dropdown-trigger')) return;
@@ -151,6 +151,7 @@ export default function CombinationVariantsTable({
               const handleUpdate = (updates) => {
                 onSaveVariant(vendorIndex, row, { ...item, ...updates }, false);
 
+                /*
                 // ─────────────────────────────────────────────────────────────
                 // TEMPORARY — Smartphones same-storage auto-fill
                 // When mrp or price (buy price) or sell_price is filled for a
@@ -197,6 +198,7 @@ export default function CombinationVariantsTable({
                   }
                 }
                 // ─── END TEMPORARY same-storage auto-fill ───────────────────
+                */
               };
 
               return (

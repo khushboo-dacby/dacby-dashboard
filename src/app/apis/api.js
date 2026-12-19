@@ -1,15 +1,15 @@
 import axios from "axios";
 
 const BASE_URL =
-  "https://us-central1-dacby-database.cloudfunctions.net/dacbyportalapi";
+  "https://us-central1-dacby-database.cloudfunctions.net/dacbyportalapinew";
 
 const ADD_PRODUCT_TO_INVENTORY = `${BASE_URL}/addproducttoinventorynew`;
-const SEARCH_PRODUCTS = `${BASE_URL}/searchProducts`;
+const SEARCH_PRODUCTS = `https://us-central1-dacby-database.cloudfunctions.net/dacbyportalapinew/searchProducts`;
 const GET_PRODUCT_DETAIL = `${BASE_URL}/getproductdetails`;
 const UPDATE_COMBINATION = `${BASE_URL}/api/specifications/update-combination`;
 const ADD_COMBINATION_ITEM = `${BASE_URL}/api/inventory/add-combination-item`;
 const ADD_SPECIAL_EDITION = `${BASE_URL}/api/inventory/add-special-edition`;
-const FETCH_INVENTORY = `${BASE_URL}/fetchInventory`;
+const FETCH_INVENTORY = `https://us-central1-dacby-database.cloudfunctions.net/dacbyportalapinew/fetchInventory`;
 const ADD_WARRANTY= `${BASE_URL}/api/warranties`;
 
 const PRODUCT_FULL_JSON = (productId) =>
